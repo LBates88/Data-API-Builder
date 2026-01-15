@@ -1,0 +1,338 @@
+# .NET 10 Migration Plan
+
+This document outlines the phases and steps required to migrate Data API Builder from .NET 8 to .NET 10.
+
+---
+
+## Overview
+
+| Phase | Name | Description | Risk Level |
+|-------|------|-------------|------------|
+| 1 | Foundation | Update SDK and package versions | Low |
+| 2 | Core Build | Update target frameworks and verify compilation | High |
+| 3 | Verification | Run tests and fix breaking changes | Medium |
+| 4 | Deployment Artifacts | Update Docker and CI/CD | Low |
+| 5 | Documentation | Update README and docs | Low |
+
+---
+
+## Phase 1: Foundation
+
+**Goal:** Prepare the SDK and package dependencies for .NET 10.
+
+### Step 1.1: Update `global.json`
+
+**File:** `global.json`
+
+Update the SDK version to .NET 10:
+
+```json
+{
+  "sdk": {
+    "version": "10.0.100",
+    "rollForward": "latestFeature"
+  }
+}
+```
+
+> **Note:** Adjust the version number to the latest stable .NET 10 SDK available.
+
+### Step 1.2: Update `Directory.Packages.props`
+
+**File:** `src/Directory.Packages.props`
+
+Update the following packages to .NET 10-compatible versions:
+
+| Package | Current Version | Target Version |
+|---------|-----------------|----------------|
+| `Microsoft.AspNetCore.Authentication.JwtBearer` | `8.0.10` | `10.0.x` |
+| `Microsoft.AspNetCore.Authorization` | `8.0.10` | `10.0.x` |
+| `Microsoft.AspNetCore.Mvc.Testing` | `8.0.10` | `10.0.x` |
+| `Microsoft.AspNetCore.TestHost` | `8.0.10` | `10.0.x` |
+| `Microsoft.Extensions.Caching.Memory` | `8.0.1` | `10.0.x` |
+| `Microsoft.Extensions.Configuration.Binder` | `8.0.1` | `10.0.x` |
+| `System.Drawing.Common` | `8.0.3` | `10.0.x` |
+| `Npgsql` | `8.0.3` | `10.0.x` |
+
+**Additional packages to verify compatibility:**
+
+| Package | Current Version | Notes |
+|---------|-----------------|-------|
+| `HotChocolate.*` | `16.0.0-p.7.68` | Preview version - verify .NET 10 support |
+| `Microsoft.Data.SqlClient` | `5.2.3` | Check for .NET 10-compatible version |
+| `Aspire.Hosting.*` | `9.5.2` | Verify .NET 10 support |
+| `Microsoft.Azure.Cosmos` | `3.38.1` | Verify .NET 10 support |
+
+### Phase 1 Completion Criteria
+
+- [ ] `global.json` updated to .NET 10 SDK
+- [ ] All packages in `Directory.Packages.props` have .NET 10-compatible versions
+- [ ] `dotnet restore` completes without errors
+
+---
+
+## Phase 2: Core Build
+
+**Goal:** Update all project files to target .NET 10 and achieve successful compilation.
+
+### Step 2.1: Update Target Frameworks
+
+Update `<TargetFramework>` or `<TargetFrameworks>` in all 11 project files:
+
+| Project File | Location |
+|--------------|----------|
+| `Aspire.AppHost.csproj` | `src/Aspire.AppHost/` |
+| `Azure.DataApiBuilder.Auth.csproj` | `src/Auth/` |
+| `Azure.DataApiBuilder.Mcp.csproj` | `src/Azure.DataApiBuilder.Mcp/` |
+| `Cli.csproj` | `src/Cli/` |
+| `Cli.Tests.csproj` | `src/Cli.Tests/` |
+| `Azure.DataApiBuilder.Config.csproj` | `src/Config/` |
+| `Azure.DataApiBuilder.Core.csproj` | `src/Core/` |
+| `Azure.DataApiBuilder.Product.csproj` | `src/Product/` |
+| `Azure.DataApiBuilder.Service.csproj` | `src/Service/` |
+| `Azure.DataApiBuilder.Service.GraphQLBuilder.csproj` | `src/Service.GraphQLBuilder/` |
+| `Azure.DataApiBuilder.Service.Tests.csproj` | `src/Service.Tests/` |
+
+**Change:**
+
+```xml
+<!-- From -->
+<TargetFramework>net8.0</TargetFramework>
+<!-- or -->
+<TargetFrameworks>net8.0</TargetFrameworks>
+
+<!-- To -->
+<TargetFramework>net10.0</TargetFramework>
+<!-- or -->
+<TargetFrameworks>net10.0</TargetFrameworks>
+```
+
+### Step 2.2: Build the Solution
+
+Run the build command:
+
+```powershell
+dotnet build src/Azure.DataApiBuilder.sln
+```
+
+### Step 2.3: Address Build Errors
+
+Common issues to watch for:
+
+| Issue | Resolution |
+|-------|------------|
+| Deprecated API usage | Replace with recommended alternatives |
+| Missing package versions | Update package reference in `Directory.Packages.props` |
+| Breaking API changes | Refactor code to match new API signatures |
+| Platform-specific issues | Check `System.Drawing.Common` and other platform-dependent packages |
+
+### Phase 2 Completion Criteria
+
+- [ ] All 11 `.csproj` files updated to `net10.0`
+- [ ] `dotnet build src/Azure.DataApiBuilder.sln` completes with no errors
+- [ ] All warnings reviewed and addressed (or documented as acceptable)
+
+---
+
+## Phase 3: Verification
+
+**Goal:** Ensure all functionality works correctly on .NET 10.
+
+### Step 3.1: Run Unit Tests
+
+```powershell
+dotnet test src/Azure.DataApiBuilder.sln
+```
+
+### Step 3.2: Analyze Test Failures
+
+For each failing test:
+
+1. Determine if failure is due to:
+   - Code changes needed for .NET 10
+   - Test infrastructure changes
+   - Behavioral changes in .NET 10
+2. Fix the underlying issue
+3. Re-run tests to verify
+
+### Step 3.3: Manual Testing
+
+Test key scenarios manually:
+
+| Scenario | Verification |
+|----------|--------------|
+| `dab init` | Configuration file created correctly |
+| `dab add` | Entity added to configuration |
+| `dab start` | Service starts and responds on health endpoint |
+| REST endpoints | CRUD operations work correctly |
+| GraphQL endpoints | Queries and mutations work correctly |
+| Authentication | JWT and App Service auth work correctly |
+
+### Phase 3 Completion Criteria
+
+- [ ] All unit tests pass
+- [ ] All integration tests pass
+- [ ] Manual testing scenarios verified
+- [ ] No runtime errors or unexpected behavior
+
+---
+
+## Phase 4: Deployment Artifacts
+
+**Goal:** Update Docker and CI/CD configuration for .NET 10.
+
+### Step 4.1: Update Dockerfile
+
+**File:** `Dockerfile`
+
+```dockerfile
+# Update base images
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+```
+
+> **Note:** Choose appropriate image variants (alpine, mariner, etc.) based on deployment requirements.
+
+### Step 4.2: Test Docker Build
+
+```powershell
+docker build -t dab-net10-test .
+docker run -p 5000:5000 dab-net10-test
+```
+
+### Step 4.3: Update CI/CD Pipelines
+
+Update pipeline files in `.pipelines/` and `.github/workflows/`:
+
+- Update `dotnet-version` or SDK installation steps to use .NET 10
+- Update any Docker image references
+- Verify all pipeline stages work correctly
+
+### Phase 4 Completion Criteria
+
+- [ ] Dockerfile updated and builds successfully
+- [ ] Docker container runs and passes health checks
+- [ ] CI/CD pipelines updated
+- [ ] CI/CD builds pass on all platforms
+
+---
+
+## Phase 5: Documentation
+
+**Goal:** Update all documentation to reflect .NET 10 requirements.
+
+### Step 5.1: Update README.md
+
+**File:** `README.md`
+
+Update references to .NET version:
+
+```markdown
+<!-- From -->
+The Data API builder (DAB) command line requires the .NET runtime version 8 or later.
+
+<!-- To -->
+The Data API builder (DAB) command line requires the .NET runtime version 10 or later.
+```
+
+### Step 5.2: Update Other Documentation
+
+Review and update:
+
+- `CONTRIBUTING.md` - Development environment requirements
+- `docs/` folder - Any version-specific documentation
+- Sample configurations - If any reference specific .NET versions
+
+### Step 5.3: Update Schema Version
+
+If the configuration schema references version numbers, update as appropriate.
+
+### Phase 5 Completion Criteria
+
+- [ ] README.md updated
+- [ ] CONTRIBUTING.md updated
+- [ ] All docs reviewed for .NET version references
+- [ ] Sample projects verified to work with .NET 10
+
+---
+
+## Migration Dependency Graph
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                         Phase 1: Foundation                         │
+│  ┌─────────────────┐         ┌─────────────────────────────────┐   │
+│  │   global.json   │────────►│   Directory.Packages.props      │   │
+│  └─────────────────┘         └─────────────────────────────────┘   │
+└─────────────────────────────────────┬───────────────────────────────┘
+                                      │
+                                      ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                        Phase 2: Core Build                          │
+│  ┌─────────────────────────────────────────────────────────────┐   │
+│  │              Update 11 .csproj files to net10.0             │   │
+│  └─────────────────────────────────────────────────────────────┘   │
+│                                 │                                   │
+│                                 ▼                                   │
+│  ┌─────────────────────────────────────────────────────────────┐   │
+│  │                    dotnet build solution                     │   │
+│  └─────────────────────────────────────────────────────────────┘   │
+└─────────────────────────────────────┬───────────────────────────────┘
+                                      │
+                                      ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                       Phase 3: Verification                         │
+│  ┌──────────────────┐    ┌──────────────────┐    ┌──────────────┐  │
+│  │   Unit Tests     │───►│  Fix Failures    │───►│ Manual Test  │  │
+│  └──────────────────┘    └──────────────────┘    └──────────────┘  │
+└─────────────────────────────────────┬───────────────────────────────┘
+                                      │
+                                      ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                   Phase 4: Deployment Artifacts                     │
+│  ┌──────────────────┐    ┌──────────────────┐    ┌──────────────┐  │
+│  │    Dockerfile    │───►│  Docker Build    │───►│    CI/CD     │  │
+│  └──────────────────┘    └──────────────────┘    └──────────────┘  │
+└─────────────────────────────────────┬───────────────────────────────┘
+                                      │
+                                      ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                       Phase 5: Documentation                        │
+│  ┌──────────────────┐    ┌──────────────────┐    ┌──────────────┐  │
+│  │    README.md     │    │  CONTRIBUTING.md │    │  docs/*.md   │  │
+│  └──────────────────┘    └──────────────────┘    └──────────────┘  │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Rollback Plan
+
+If issues are discovered after migration:
+
+1. **Code rollback:** `git checkout main` to return to .NET 8
+2. **Docker rollback:** Use previously tagged .NET 8 images
+3. **CI/CD rollback:** Revert pipeline configuration changes
+
+---
+
+## Estimated Timeline
+
+| Phase | Estimated Duration | Notes |
+|-------|-------------------|-------|
+| Phase 1 | 1-2 hours | Depends on package availability |
+| Phase 2 | 2-4 hours | May require significant debugging |
+| Phase 3 | 4-8 hours | Depends on test failures encountered |
+| Phase 4 | 1-2 hours | Straightforward if phases 1-3 complete |
+| Phase 5 | 1 hour | Documentation updates |
+
+**Total estimated time:** 9-17 hours
+
+---
+
+## References
+
+- [.NET 10 What's New](https://learn.microsoft.com/dotnet/core/whats-new/dotnet-10)
+- [.NET 10 Breaking Changes](https://learn.microsoft.com/dotnet/core/compatibility/10.0)
+- [Microsoft Container Registry - .NET Images](https://mcr.microsoft.com/product/dotnet/aspnet/about)
+- [Data API Builder Documentation](https://learn.microsoft.com/azure/data-api-builder/)
