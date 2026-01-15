@@ -299,8 +299,55 @@ namespace Azure.DataApiBuilder.Service
             IsHttpsRedirectionDisabled = false;
         }
 
-        // This is used for testing purposes only. The test web server takes in a
-        // IWebHostBuilder, instead of a IHostBuilder.
+        /// <summary>
+        /// Creates an IHostBuilder for testing purposes.
+        /// This method replaces the deprecated CreateWebHostBuilder method.
+        /// Tests should use this with WebApplicationFactory or build directly.
+        /// </summary>
+        /// <param name="args">Command line arguments.</param>
+        /// <returns>An IHostBuilder configured for testing.</returns>
+        public static IHostBuilder CreateTestHostBuilder(string[] args) =>
+            Host.CreateDefaultBuilder(args)
+                .ConfigureAppConfiguration((_, builder) =>
+                {
+                    AddConfigurationProviders(builder, args);
+                    DisableHttpsRedirectionIfNeeded(args);
+                })
+                .ConfigureWebHostDefaults(webBuilder =>
+                {
+                    Startup.MinimumLogLevel = GetLogLevelFromCommandLineArgs(args, out Startup.IsLogLevelOverriddenByCli);
+                    ILoggerFactory loggerFactory = GetLoggerFactoryForLogLevel(Startup.MinimumLogLevel);
+                    ILogger<Startup> startupLogger = loggerFactory.CreateLogger<Startup>();
+                    webBuilder.UseStartup(builder => new Startup(builder.Configuration, startupLogger));
+                });
+
+        /// <summary>
+        /// Creates an IHostBuilder for testing with in-memory updatable configuration.
+        /// This method replaces the deprecated CreateWebHostFromInMemoryUpdatableConfBuilder method.
+        /// Tests should use this with WebApplicationFactory or build directly.
+        /// </summary>
+        /// <param name="args">Command line arguments.</param>
+        /// <returns>An IHostBuilder configured for in-memory testing.</returns>
+        public static IHostBuilder CreateInMemoryTestHostBuilder(string[] args) =>
+            Host.CreateDefaultBuilder(args)
+                .ConfigureWebHostDefaults(webBuilder =>
+                {
+                    Startup.MinimumLogLevel = GetLogLevelFromCommandLineArgs(args, out Startup.IsLogLevelOverriddenByCli);
+                    ILoggerFactory loggerFactory = GetLoggerFactoryForLogLevel(Startup.MinimumLogLevel);
+                    ILogger<Startup> startupLogger = loggerFactory.CreateLogger<Startup>();
+                    webBuilder.UseStartup(builder => new Startup(builder.Configuration, startupLogger));
+                });
+
+        // DEPRECATED: These methods use the obsolete WebHost.CreateDefaultBuilder() API.
+        // They are kept temporarily for backward compatibility with existing tests.
+        // New tests should use CreateTestHostBuilder() or CreateInMemoryTestHostBuilder() instead.
+        // TODO: Remove these methods after all tests are migrated to use the new IHostBuilder methods.
+
+        /// <summary>
+        /// DEPRECATED: Use CreateTestHostBuilder instead.
+        /// This method is kept for backward compatibility with existing tests.
+        /// </summary>
+        [Obsolete("Use CreateTestHostBuilder instead. This method uses deprecated WebHost API.")]
         public static IWebHostBuilder CreateWebHostBuilder(string[] args) =>
             WebHost
                 .CreateDefaultBuilder(args)
@@ -311,8 +358,11 @@ namespace Azure.DataApiBuilder.Service
                 })
                 .UseStartup<Startup>();
 
-        // This is used for testing purposes only. The test web server takes in a
-        // IWebHostBuilder, instead of a IHostBuilder.
+        /// <summary>
+        /// DEPRECATED: Use CreateInMemoryTestHostBuilder instead.
+        /// This method is kept for backward compatibility with existing tests.
+        /// </summary>
+        [Obsolete("Use CreateInMemoryTestHostBuilder instead. This method uses deprecated WebHost API.")]
         public static IWebHostBuilder CreateWebHostFromInMemoryUpdatableConfBuilder(string[] args) =>
             WebHost.CreateDefaultBuilder(args)
             .UseStartup<Startup>();

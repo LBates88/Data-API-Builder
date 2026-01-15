@@ -9,7 +9,7 @@ This document tracks the branch structure and merge order for the .NET 10 migrat
 ```
 main
  └── feature/dotnet10-migration (Phase 1 complete)
-      └── feature/dotnet10-migration/aspdepr008-refactor (to be created)
+      └── feature/aspdepr008-refactor (to be created)
 ```
 
 ---
@@ -49,7 +49,7 @@ main
 
 ---
 
-### 3. `feature/dotnet10-migration/aspdepr008-refactor`
+### 3. `feature/aspdepr008-refactor`
 
 | Property | Value |
 |----------|-------|
@@ -84,7 +84,7 @@ main
 When the migration is complete, merge branches in this order:
 
 ```
-Step 1: feature/dotnet10-migration/aspdepr008-refactor → feature/dotnet10-migration
+Step 1: feature/aspdepr008-refactor → feature/dotnet10-migration
 Step 2: feature/dotnet10-migration → main
 ```
 
@@ -95,7 +95,7 @@ Step 2: feature/dotnet10-migration → main
 ```bash
 # On feature/dotnet10-migration branch
 git checkout feature/dotnet10-migration
-git merge feature/dotnet10-migration/aspdepr008-refactor
+git merge feature/aspdepr008-refactor
 
 # Resolve any conflicts
 # Run tests to verify
@@ -126,7 +126,7 @@ After successful merges, delete feature branches:
 
 ```bash
 # After Step 1
-git branch -d feature/dotnet10-migration/aspdepr008-refactor
+git branch -d feature/aspdepr008-refactor
 
 # After Step 2
 git branch -d feature/dotnet10-migration
@@ -140,7 +140,7 @@ git branch -d feature/dotnet10-migration
 |--------|--------|--------------|
 | `main` | Stable (.NET 8) | - |
 | `feature/dotnet10-migration` | Phase 1 Complete | 2026-01-15 |
-| `feature/dotnet10-migration/aspdepr008-refactor` | Not Created | - |
+| `feature/aspdepr008-refactor` | Created, In Progress | 2026-01-15 |
 
 ---
 
