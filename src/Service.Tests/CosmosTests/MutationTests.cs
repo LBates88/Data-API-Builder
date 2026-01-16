@@ -21,6 +21,7 @@ using Microsoft.Azure.Cosmos;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using static Azure.DataApiBuilder.Core.AuthenticationHelpers.AppServiceAuthentication;
+using Azure.DataApiBuilder.Service.Tests.TestInfrastructure;
 
 namespace Azure.DataApiBuilder.Service.Tests.CosmosTests
 {
@@ -598,8 +599,10 @@ type Planet @model(name:""Planet"") {
 
             string id = Guid.NewGuid().ToString();
             string authToken = AuthTestHelper.CreateAppServiceEasyAuthToken();
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
+
             {
                 try
                 {
@@ -728,8 +731,10 @@ type Planet @model(name:""Planet"") {
                 $"--ConfigFileName={CUSTOM_CONFIG}"
             };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
+
             {
                 try
                 {

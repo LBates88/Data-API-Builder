@@ -27,6 +27,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using Moq.Protected;
+using Azure.DataApiBuilder.Service.Tests.TestInfrastructure;
 
 namespace Azure.DataApiBuilder.Service.Tests.Configuration
 {
@@ -90,8 +91,10 @@ namespace Azure.DataApiBuilder.Service.Tests.Configuration
                 $"--ConfigFileName={CUSTOM_CONFIG_FILENAME}"
             };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
+
             {
                 HttpRequestMessage healthRequest = new(HttpMethod.Get, $"{BASE_DAB_URL}/health");
                 HttpResponseMessage response = await client.SendAsync(healthRequest);
@@ -617,8 +620,10 @@ namespace Azure.DataApiBuilder.Service.Tests.Configuration
                 $"--ConfigFileName={CUSTOM_CONFIG_FILENAME}"
             };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
+
             {
                 HttpRequestMessage healthRequest = new(HttpMethod.Get, $"{BASE_DAB_URL}/health");
                 HttpResponseMessage response = await client.SendAsync(healthRequest);

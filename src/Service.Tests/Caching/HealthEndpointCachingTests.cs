@@ -11,6 +11,7 @@ using Azure.DataApiBuilder.Core.Authorization;
 using Azure.DataApiBuilder.Service.Tests.Configuration;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Azure.DataApiBuilder.Service.Tests.TestInfrastructure;
 
 namespace Azure.DataApiBuilder.Service.Tests.Caching;
 
@@ -50,8 +51,10 @@ public class HealthEndpointCachingTests
             $"--ConfigFileName={CUSTOM_CONFIG_FILENAME}"
         };
 
-        using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-        using (HttpClient client = server.CreateClient())
+        using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+        using HttpClient client = factory.CreateClient();
+
         {
             HttpRequestMessage healthRequest1 = new(HttpMethod.Get, "/health");
             HttpResponseMessage response = await client.SendAsync(healthRequest1);
@@ -88,8 +91,10 @@ public class HealthEndpointCachingTests
             $"--ConfigFileName={CUSTOM_CONFIG_FILENAME}"
         };
 
-        using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-        using (HttpClient client = server.CreateClient())
+        using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+        using HttpClient client = factory.CreateClient();
+
         {
             HttpRequestMessage healthRequest1 = new(HttpMethod.Get, "/health");
             HttpResponseMessage response = await client.SendAsync(healthRequest1);
