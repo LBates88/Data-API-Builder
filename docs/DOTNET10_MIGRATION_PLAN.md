@@ -132,6 +132,28 @@ Common issues to watch for:
 - [ ] `dotnet build src/Azure.DataApiBuilder.sln` completes with no errors
 - [ ] All warnings reviewed and addressed (or documented as acceptable)
 
+> [!NOTE]
+> **Remaining ASPDEPR008 Patterns (5 warnings)**
+> 
+> These test files have complex code patterns that need **manual refactoring** to replace deprecated `TestServer` usage:
+> 
+> | File | Line | Pattern |
+> |------|------|---------|
+> | `TelemetryTests.cs` | 91 | Uses TestServer in async test with static helper |
+> | `TelemetryTests.cs` | 160 | Uses TestServer in async test with static helper |
+> | `ConfigurationHotReloadTests.cs` | 190 | Complex async/await TestServer pattern |
+> | `AuthorizationResolverHotReloadTests.cs` | 202 | Complex async/await TestServer pattern |
+> | `SimulatorIntegrationTests.cs` | 42 | Uses different syntax pattern |
+> 
+> **Refactoring approach:**
+> Replace `new TestServer(Program.CreateWebHostBuilder(args))` with:
+> ```csharp
+> using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+> var server = factory.Server;
+> ```
+> 
+> **Date Added:** 2026-01-16
+
 ---
 
 ## Phase 3: Verification
@@ -174,6 +196,43 @@ Test key scenarios manually:
 - [ ] All integration tests pass
 - [ ] Manual testing scenarios verified
 - [ ] No runtime errors or unexpected behavior
+
+> [!IMPORTANT]
+> **Action Required: Database-Dependent Tests**
+> 
+> During Task 3 (ConfigurationTests.cs refactoring), 114 tests failed due to missing database connections.
+> Before marking Phase 3 complete, set up temporary database connections and re-run these tests:
+> 
+> **Required Connections:**
+> - SQL Server (MSSQL)
+> - Azure CosmosDB (or emulator)
+> - PostgreSQL
+> - MySQL
+> 
+> **Command to run database-dependent tests:**
+> ```powershell
+> dotnet test src/Service.Tests/Azure.DataApiBuilder.Service.Tests.csproj --filter "FullyQualifiedName~ConfigurationTests"
+> ```
+> 
+> **Date Added:** 2026-01-16
+
+> [!NOTE]
+> **Skipped Tests: Follow-up After Jan 2026 Milestone**
+> 
+> 3 tests in `ConfigurationTests.cs` are skipped due to `[Ignore]` attributes:
+> 
+> | Test | Reason | Reference |
+> |------|--------|-----------|
+> | `ValidateLocationHeaderFieldForPostRequests` (Table) | Flaky test | [Issue #2010](https://github.com/Azure/data-api-builder/issues/2010) |
+> | `ValidateLocationHeaderFieldForPostRequests` (StoredProc) | Flaky test | [Issue #2010](https://github.com/Azure/data-api-builder/issues/2010) |
+> | `ValidLogLevelFilters` | Unknown - no documentation | N/A |
+> 
+> Issue #2010 is assigned to the **Jan 2026 milestone**. After that milestone is released:
+> 1. Check if Issue #2010 has been resolved
+> 2. Remove `[Ignore]` attributes if appropriate
+> 3. Re-run tests to verify they pass
+> 
+> **Date Added:** 2026-01-16
 
 ---
 
