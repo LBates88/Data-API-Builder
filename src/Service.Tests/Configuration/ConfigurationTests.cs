@@ -40,7 +40,9 @@ using Azure.DataApiBuilder.Service.Tests.OpenApiIntegration;
 using Azure.DataApiBuilder.Service.Tests.SqlTests;
 using HotChocolate;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Azure.DataApiBuilder.Service.Tests.TestInfrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
@@ -690,20 +692,23 @@ type Moon {
             string[] args,
             bool isUpdateableRuntimeConfig)
         {
-            TestServer server;
+            DataApiBuilderWebApplicationFactory? factory = null;
 
             try
             {
                 if (isUpdateableRuntimeConfig)
                 {
-                    server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(args));
+                    factory = new DataApiBuilderWebApplicationFactory()
+                        .WithInMemoryConfig()
+                        .WithCommandLineArgs(args);
                 }
                 else
                 {
-                    server = new(Program.CreateWebHostBuilder(args));
+                    factory = new DataApiBuilderWebApplicationFactory()
+                        .WithCommandLineArgs(args);
                 }
 
-                HttpClient httpClient = server.CreateClient();
+                HttpClient httpClient = factory.CreateClient();
                 HttpResponseMessage result = await httpClient.GetAsync("/graphql");
                 Assert.AreEqual(HttpStatusCode.ServiceUnavailable, result.StatusCode);
             }
@@ -714,6 +719,10 @@ type Moon {
                 Assert.AreEqual(
                     $"Could not initialize the engine with the runtime config file: {DEFAULT_CONFIG_FILE_NAME}",
                     e.Message);
+            }
+            finally
+            {
+                factory?.Dispose();
             }
         }
 
@@ -729,7 +738,10 @@ type Moon {
             string[] args,
             bool expectedIsHttpsRedirectionDisabled)
         {
-            Program.CreateWebHostBuilder(args).Build();
+            using var factory = new DataApiBuilderWebApplicationFactory()
+                .WithCommandLineArgs(args);
+            // Access Server to trigger host initialization
+            _ = factory.Server;
             Assert.AreEqual(expectedIsHttpsRedirectionDisabled, Program.IsHttpsRedirectionDisabled);
         }
 
@@ -977,8 +989,9 @@ type Moon {
         [DataRow(CONFIGURATION_ENDPOINT_V2)]
         public async Task TestConflictAlreadySetConfiguration(string configurationEndpoint)
         {
-            TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            var server = factory.Server;
+            HttpClient httpClient = factory.CreateClient();
 
             JsonContent content = GetJsonContentForCosmosConfigRequest(configurationEndpoint);
 
@@ -996,8 +1009,9 @@ type Moon {
         {
             Environment.SetEnvironmentVariable
                 (ASP_NET_CORE_ENVIRONMENT_VAR_NAME, COSMOS_ENVIRONMENT);
-            TestServer server = new(Program.CreateWebHostBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory();
+            var server = factory.Server;
+            HttpClient httpClient = factory.CreateClient();
 
             ValidateCosmosDbSetup(server);
 
@@ -1013,8 +1027,8 @@ type Moon {
         [DataRow(CONFIGURATION_ENDPOINT_V2)]
         public async Task TestSettingConfigurations(string configurationEndpoint)
         {
-            TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            HttpClient httpClient = factory.CreateClient();
 
             JsonContent content = GetJsonContentForCosmosConfigRequest(configurationEndpoint);
 
@@ -1028,8 +1042,8 @@ type Moon {
         [DataRow(CONFIGURATION_ENDPOINT_V2)]
         public async Task TestInvalidConfigurationAtRuntime(string configurationEndpoint)
         {
-            TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            HttpClient httpClient = factory.CreateClient();
 
             JsonContent content = GetJsonContentForCosmosConfigRequest(configurationEndpoint, "invalidString");
 
@@ -1043,8 +1057,9 @@ type Moon {
         [DataRow(CONFIGURATION_ENDPOINT_V2)]
         public async Task TestSettingFailureConfigurations(string configurationEndpoint)
         {
-            TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            var server = factory.Server;
+            HttpClient httpClient = factory.CreateClient();
 
             JsonContent content = GetJsonContentForCosmosConfigRequest(configurationEndpoint);
 
@@ -1065,8 +1080,9 @@ type Moon {
         [DataRow(CONFIGURATION_ENDPOINT_V2)]
         public async Task TestLongRunningConfigUpdatedHandlerConfigurations(string configurationEndpoint)
         {
-            TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            var server = factory.Server;
+            HttpClient httpClient = factory.CreateClient();
 
             JsonContent content = GetJsonContentForCosmosConfigRequest(configurationEndpoint);
 
@@ -1104,8 +1120,8 @@ type Moon {
         [DataRow(CONFIGURATION_ENDPOINT_V2)]
         public async Task TestSqlSettingPostStartupConfigurations(string configurationEndpoint)
         {
-            TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            HttpClient httpClient = factory.CreateClient();
 
             RuntimeConfig configuration = AuthorizationHelpers.InitRuntimeConfig(
                 entityName: POST_STARTUP_CONFIG_ENTITY,
@@ -1183,8 +1199,9 @@ type Moon {
         [DataRow(CONFIGURATION_ENDPOINT_V2)]
         public async Task TestValidMultiSourceRunTimePostStartupConfigurations(string configurationEndpoint)
         {
-            TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            var server = factory.Server;
+            HttpClient httpClient = factory.CreateClient();
 
             RuntimeConfig config = AuthorizationHelpers.InitRuntimeConfig(
                 entityName: POST_STARTUP_CONFIG_ENTITY,
@@ -1215,7 +1232,8 @@ type Moon {
         public void TestLoadingLocalCosmosSettings()
         {
             Environment.SetEnvironmentVariable(ASP_NET_CORE_ENVIRONMENT_VAR_NAME, COSMOS_ENVIRONMENT);
-            TestServer server = new(Program.CreateWebHostBuilder(Array.Empty<string>()));
+            using var factory = new DataApiBuilderWebApplicationFactory();
+            var server = factory.Server;
 
             ValidateCosmosDbSetup(server);
         }
@@ -1225,8 +1243,9 @@ type Moon {
         [DataRow(CONFIGURATION_ENDPOINT_V2)]
         public async Task TestLoadingAccessTokenForCosmosClient(string configurationEndpoint)
         {
-            TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            var server = factory.Server;
+            HttpClient httpClient = factory.CreateClient();
 
             JsonContent content = GetJsonContentForCosmosConfigRequest(configurationEndpoint, null, true);
 
@@ -1243,7 +1262,8 @@ type Moon {
         public void TestLoadingLocalMsSqlSettings()
         {
             Environment.SetEnvironmentVariable(ASP_NET_CORE_ENVIRONMENT_VAR_NAME, MSSQL_ENVIRONMENT);
-            TestServer server = new(Program.CreateWebHostBuilder(Array.Empty<string>()));
+            using var factory = new DataApiBuilderWebApplicationFactory();
+            var server = factory.Server;
 
             QueryEngineFactory queryEngineFactory = (QueryEngineFactory)server.Services.GetService(typeof(IQueryEngineFactory));
             Assert.IsInstanceOfType(queryEngineFactory.GetQueryEngine(DatabaseType.MSSQL), typeof(SqlQueryEngine));
@@ -1263,7 +1283,8 @@ type Moon {
         public void TestLoadingLocalPostgresSettings()
         {
             Environment.SetEnvironmentVariable(ASP_NET_CORE_ENVIRONMENT_VAR_NAME, POSTGRESQL_ENVIRONMENT);
-            TestServer server = new(Program.CreateWebHostBuilder(Array.Empty<string>()));
+            using var factory = new DataApiBuilderWebApplicationFactory();
+            var server = factory.Server;
 
             QueryEngineFactory queryEngineFactory = (QueryEngineFactory)server.Services.GetService(typeof(IQueryEngineFactory));
             Assert.IsInstanceOfType(queryEngineFactory.GetQueryEngine(DatabaseType.PostgreSQL), typeof(SqlQueryEngine));
@@ -1283,7 +1304,8 @@ type Moon {
         public void TestLoadingLocalMySqlSettings()
         {
             Environment.SetEnvironmentVariable(ASP_NET_CORE_ENVIRONMENT_VAR_NAME, MYSQL_ENVIRONMENT);
-            TestServer server = new(Program.CreateWebHostBuilder(Array.Empty<string>()));
+            using var factory = new DataApiBuilderWebApplicationFactory();
+            var server = factory.Server;
 
             QueryEngineFactory queryEngineFactory = (QueryEngineFactory)server.Services.GetService(typeof(IQueryEngineFactory));
             Assert.IsInstanceOfType(queryEngineFactory.GetQueryEngine(DatabaseType.MySQL), typeof(SqlQueryEngine));
@@ -1305,8 +1327,8 @@ type Moon {
         public async Task TestOverridingLocalSettingsFails(string configurationEndpoint)
         {
             Environment.SetEnvironmentVariable(ASP_NET_CORE_ENVIRONMENT_VAR_NAME, COSMOS_ENVIRONMENT);
-            TestServer server = new(Program.CreateWebHostBuilder(Array.Empty<string>()));
-            HttpClient client = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory();
+            HttpClient client = factory.CreateClient();
 
             JsonContent config = GetJsonContentForCosmosConfigRequest(configurationEndpoint);
 

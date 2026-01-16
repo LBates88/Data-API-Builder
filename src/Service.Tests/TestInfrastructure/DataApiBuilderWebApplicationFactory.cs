@@ -41,6 +41,7 @@ namespace Azure.DataApiBuilder.Service.Tests.TestInfrastructure
         private Action<IServiceCollection>? _serviceOverrides;
         private Action<IWebHostBuilder>? _webHostOverrides;
         private string[]? _commandLineArgs;
+        private bool _useInMemoryConfig;
 
         /// <summary>
         /// Creates a new instance of the DataApiBuilderWebApplicationFactory.
@@ -48,6 +49,12 @@ namespace Azure.DataApiBuilder.Service.Tests.TestInfrastructure
         public DataApiBuilderWebApplicationFactory()
         {
         }
+
+        /// <summary>
+        /// Gets the TestServer instance. Use this when you need direct access to 
+        /// server.Services for dependency injection or other server-level operations.
+        /// </summary>
+        public TestServer TestServer => Server;
 
         /// <summary>
         /// Configures the factory to use a specific configuration file.
@@ -92,6 +99,17 @@ namespace Azure.DataApiBuilder.Service.Tests.TestInfrastructure
         public DataApiBuilderWebApplicationFactory WithWebHostOverride(Action<IWebHostBuilder> configureWebHost)
         {
             _webHostOverrides = configureWebHost;
+            return this;
+        }
+
+        /// <summary>
+        /// Configures the factory for in-memory updateable configuration mode.
+        /// This is the equivalent of the deprecated CreateWebHostFromInMemoryUpdatableConfBuilder.
+        /// </summary>
+        /// <returns>This factory instance for method chaining.</returns>
+        public DataApiBuilderWebApplicationFactory WithInMemoryConfig()
+        {
+            _useInMemoryConfig = true;
             return this;
         }
 
@@ -150,7 +168,11 @@ namespace Azure.DataApiBuilder.Service.Tests.TestInfrastructure
         /// <returns>An IHostBuilder configured for testing.</returns>
         protected override IHostBuilder? CreateHostBuilder()
         {
-            // Use the new non-deprecated method from Program.cs
+            // Use the appropriate non-deprecated method from Program.cs
+            if (_useInMemoryConfig)
+            {
+                return Program.CreateInMemoryTestHostBuilder(_commandLineArgs ?? Array.Empty<string>());
+            }
             return Program.CreateTestHostBuilder(_commandLineArgs ?? Array.Empty<string>());
         }
     }
