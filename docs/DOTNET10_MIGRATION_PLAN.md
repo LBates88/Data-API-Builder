@@ -154,6 +154,47 @@ Common issues to watch for:
 > 
 > **Date Added:** 2026-01-16
 
+> [!WARNING]
+> **Nullable Reference Types Remediation Required (870+ Issues)**
+> 
+> **Current Status:** Suppressed via `<NoWarn>CS8632</NoWarn>` in `Service.Tests.csproj`
+> 
+> **Background:**
+> The test project has `<Nullable>disable</Nullable>` but contains nullable type annotations (`string?`, `Action?`, etc.).
+> In .NET 10, this mismatch causes CS8632 errors. Enabling nullable reference types project-wide exposes **870+ null safety issues** that need remediation.
+> 
+> **Path Forward:**
+> 
+> 1. **Enable nullable at project level:**
+>    ```xml
+>    <Nullable>enable</Nullable>
+>    ```
+> 
+> 2. **Fix errors in order of severity:**
+>    | Error Code | Description | Fix |
+>    |------------|-------------|-----|
+>    | CS8600 | Null literal to non-nullable type | Add null checks or use `!` operator |
+>    | CS8602 | Dereference of possibly null reference | Add null checks before dereferencing |
+>    | CS8604 | Possible null argument | Add null validation or use `??` |
+>    | CS8618 | Non-nullable property not initialized | Initialize in constructor or use `= null!` |
+> 
+> 3. **Recommended approach:**
+>    - Fix one file at a time using `#nullable enable` at file level
+>    - Start with smaller files (test infrastructure) before larger files (ConfigurationTests.cs)
+>    - Use `!` null-forgiving operator sparingly for test code where null is intentional
+>    - Run tests after each file to verify no regressions
+> 
+> 4. **Estimated effort:** 4-8 hours depending on code familiarity
+> 
+> 5. **Priority:** Medium - can be done after .NET 10 migration is functional, but should be completed before production release.
+> 
+> **Files requiring fixes:**
+> - `ConfigurationTests.cs` (majority of issues)
+> - `DataApiBuilderWebApplicationFactory.cs`
+> - Other test files with nullable annotations
+> 
+> **Date Added:** 2026-01-17
+
 ---
 
 ## Phase 3: Verification
