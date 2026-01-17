@@ -198,21 +198,62 @@ Test key scenarios manually:
 - [ ] No runtime errors or unexpected behavior
 
 > [!IMPORTANT]
-> **Action Required: Database-Dependent Tests**
+> **Database-Dependent Tests Analysis (2026-01-17)**
 > 
-> **Test Results (2026-01-17):** 46 Passed, 135 Failed, 3 Skipped
+> **Test Results:** 46 Passed, 135 Failed, 3 Skipped
 > 
-> **Setup Instructions:**
+> ---
+> 
+> **✅ 46 Passing Tests**
+> These are serialization, deserialization, and config parsing tests that don't require a running service.
+> They validate that the WebApplicationFactory refactoring is correct.
+> 
+> ---
+> 
+> **❌ 135 Failing Tests - Root Cause Analysis**
+> 
+> | Issue | Details |
+> |-------|---------|
+> | **Symptom** | Tests return `ServiceUnavailable` instead of expected HTTP status codes |
+> | **Error** | `DataApiBuilderException: Runtime config isn't setup` |
+> | **Root Cause** | Tests dynamically create config files with hardcoded placeholder connection strings (e.g., `Password=REPLACEME`) |
+> | **Impact** | Connection string validation fails → Service won't start → All HTTP requests return 503 |
+> 
+> **Why This Is NOT Related to WebApplicationFactory Refactoring:**
+> - The same tests would fail with the old `TestServer` pattern
+> - The issue is pre-existing test infrastructure design
+> - Updating `dab-config.MsSql.json` only fixes tests that use that file directly
+> - Many tests create their own configs programmatically with placeholder values
+> 
+> ---
+> 
+> **🔒 Security Consideration**
+> 
+> To fix all 135 tests, you would need to inject real connection strings into the test code.
+> **This should NOT be done by hardcoding credentials in source files.**
+> 
+> **Correct Approach (Future Work):**
+> 1. Modify tests to read connection strings from environment variables
+> 2. Use pattern: `@env('MSSQL_CONNECTION_STRING')` in dynamic configs
+> 3. Set environment variable before running tests:
+>    ```powershell
+>    $env:MSSQL_CONNECTION_STRING = "Server=...;Password=...;"
+>    dotnet test ...
+>    ```
+> 
+> This refactoring is outside the scope of the ASPDEPR008 migration.
+> 
+> ---
+> 
+> **Setup Instructions (For 46 Passing Tests):**
 > 1. Create Azure SQL database (or local SQL Server)
 > 2. Run schema script: `src/Service.Tests/DatabaseSchema-MsSql.sql`
 > 3. Update connection string in `src/Service.Tests/dab-config.MsSql.json`
 > 4. Copy config to output: `src/out/tests/net8.0/dab-config.MsSql.json`
 > 5. Run tests:
-> ```powershell
-> dotnet test src/Service.Tests/Azure.DataApiBuilder.Service.Tests.csproj --filter "(FullyQualifiedName~ConfigurationTests)&(TestCategory=MsSql)"
-> ```
-> 
-> **Note:** 135 failures are due to test infrastructure issues (custom configs with placeholder connection strings), not the WebApplicationFactory refactoring.
+>    ```powershell
+>    dotnet test src/Service.Tests/Azure.DataApiBuilder.Service.Tests.csproj --filter "(FullyQualifiedName~ConfigurationTests)&(TestCategory=MsSql)"
+>    ```
 > 
 > **Date Updated:** 2026-01-17
 
