@@ -199,7 +199,8 @@ public class AuthorizationResolverHotReloadTests
             $"--ConfigFileName={AUTHZ_HR_FILENAME}"
         };
 
-        _testServer = new(Program.CreateWebHostBuilder(args));
+        using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+        _testServer = factory.Server;
         _testClient = _testServer.CreateClient();
 
         // Setup validation - ensure initial config is honored.

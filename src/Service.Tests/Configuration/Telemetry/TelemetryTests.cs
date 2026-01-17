@@ -15,6 +15,7 @@ using Microsoft.ApplicationInsights.DataContracts;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Azure.DataApiBuilder.Service.Tests.TestInfrastructure;
 using static Azure.DataApiBuilder.Service.Tests.Configuration.ConfigurationTests;
 
 namespace Azure.DataApiBuilder.Service.Tests.Configuration.Telemetry;
@@ -88,11 +89,10 @@ public class TelemetryTests
             EndpointAddress = "https://localhost/"
         };
         Startup.CustomTelemetryChannel = telemetryChannel;
-        using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-        {
-            await TestRestAndGraphQLRequestsOnServerInNonHostedScenario(server);
-            Assert.IsTrue(server.Services.GetService<TelemetryClient>() is not null);
-        }
+        using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+        var server = factory.Server;
+        await TestRestAndGraphQLRequestsOnServerInNonHostedScenario(server);
+        Assert.IsTrue(server.Services.GetService<TelemetryClient>() is not null);
 
         List<ITelemetry> telemetryItems = ((CustomTelemetryChannel)telemetryChannel).GetTelemetryItems();
 
@@ -157,13 +157,12 @@ public class TelemetryTests
         ITelemetryChannel telemetryChannel = new CustomTelemetryChannel();
         Startup.CustomTelemetryChannel = telemetryChannel;
 
-        using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-        {
-            await TestRestAndGraphQLRequestsOnServerInNonHostedScenario(server);
-            // Telemetry client should be null if telemetry is disabled
-            // Using an EXOR here to assert this.
-            Assert.IsTrue(server.Services.GetService<TelemetryClient>() is null ^ isTelemetryEnabled);
-        }
+        using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+        var server = factory.Server;
+        await TestRestAndGraphQLRequestsOnServerInNonHostedScenario(server);
+        // Telemetry client should be null if telemetry is disabled
+        // Using an EXOR here to assert this.
+        Assert.IsTrue(server.Services.GetService<TelemetryClient>() is null ^ isTelemetryEnabled);
 
         List<ITelemetry> telemetryItems = ((CustomTelemetryChannel)telemetryChannel).GetTelemetryItems();
 
