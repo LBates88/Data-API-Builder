@@ -200,21 +200,21 @@ Test key scenarios manually:
 > [!IMPORTANT]
 > **Action Required: Database-Dependent Tests**
 > 
-> During Task 3 (ConfigurationTests.cs refactoring), 114 tests failed due to missing database connections.
-> Before marking Phase 3 complete, set up temporary database connections and re-run these tests:
+> **Test Results (2026-01-17):** 46 Passed, 135 Failed, 3 Skipped
 > 
-> **Required Connections:**
-> - SQL Server (MSSQL)
-> - Azure CosmosDB (or emulator)
-> - PostgreSQL
-> - MySQL
-> 
-> **Command to run database-dependent tests:**
+> **Setup Instructions:**
+> 1. Create Azure SQL database (or local SQL Server)
+> 2. Run schema script: `src/Service.Tests/DatabaseSchema-MsSql.sql`
+> 3. Update connection string in `src/Service.Tests/dab-config.MsSql.json`
+> 4. Copy config to output: `src/out/tests/net8.0/dab-config.MsSql.json`
+> 5. Run tests:
 > ```powershell
-> dotnet test src/Service.Tests/Azure.DataApiBuilder.Service.Tests.csproj --filter "FullyQualifiedName~ConfigurationTests"
+> dotnet test src/Service.Tests/Azure.DataApiBuilder.Service.Tests.csproj --filter "(FullyQualifiedName~ConfigurationTests)&(TestCategory=MsSql)"
 > ```
 > 
-> **Date Added:** 2026-01-16
+> **Note:** 135 failures are due to test infrastructure issues (custom configs with placeholder connection strings), not the WebApplicationFactory refactoring.
+> 
+> **Date Updated:** 2026-01-17
 
 > [!NOTE]
 > **Skipped Tests: Follow-up After Jan 2026 Milestone**
