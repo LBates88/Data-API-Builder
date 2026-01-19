@@ -413,6 +413,19 @@ Update pipeline files in `.pipelines/` and `.github/workflows/`:
 > **CI/CD Pipelines:** No Azure DevOps or GitHub Actions workflow files found in repository.
 > Pipelines are likely managed in Azure DevOps or an external system.
 
+> [!IMPORTANT]
+> **CI/CD Pipeline Updates Required (External Action)**
+> 
+> The CI/CD pipelines for Data API Builder are managed outside this repository.
+> To complete the .NET 10 migration, the following changes must be made in the external pipeline configuration:
+> 
+> 1. **Update .NET SDK version to 10.0** in all build agents
+> 2. **Update Docker base images** to match the Dockerfile changes
+> 3. **Update any dotnet-version parameters** in pipeline YAML
+> 4. **Run the full CI/CD pipeline** to validate all platforms
+> 
+> **Contact:** Work with the DevOps team to coordinate these updates.
+
 ---
 
 ## Phase 5: Documentation
