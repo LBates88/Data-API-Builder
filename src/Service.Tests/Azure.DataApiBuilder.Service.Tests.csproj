@@ -3,9 +3,9 @@
   <PropertyGroup>
     <TargetFrameworks>net10.0</TargetFrameworks>
     <IsPackable>false</IsPackable>
-    <Nullable>disable</Nullable>
+    <Nullable>enable</Nullable>
     <OutputPath>$(BaseOutputPath)\tests</OutputPath>
-    <NoWarn>NU1603;CS8632</NoWarn>
+    <NoWarn>NU1603</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
