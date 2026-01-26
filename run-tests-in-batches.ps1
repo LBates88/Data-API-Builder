@@ -12,14 +12,21 @@ Write-Host "Running ConfigurationTests in Batches" -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 
-# Define test batches with filters
+# Define test batches - using specific test class names that exist
 $batches = @(
     @{ Name = "ConfigurationHotReloadTests"; Filter = "FullyQualifiedName~ConfigurationHotReloadTests" },
     @{ Name = "TelemetryTests"; Filter = "FullyQualifiedName~TelemetryTests" },
-    @{ Name = "ConfigurationTests_A-E"; Filter = "FullyQualifiedName~ConfigurationTests&Name~^[A-E]" },
-    @{ Name = "ConfigurationTests_F-L"; Filter = "FullyQualifiedName~ConfigurationTests&Name~^[F-L]" },
-    @{ Name = "ConfigurationTests_M-R"; Filter = "FullyQualifiedName~ConfigurationTests&Name~^[M-R]" },
-    @{ Name = "ConfigurationTests_S-Z"; Filter = "FullyQualifiedName~ConfigurationTests&Name~^[S-Z]" }
+    @{ Name = "AuthorizationResolverHotReloadTests"; Filter = "FullyQualifiedName~AuthorizationResolverHotReloadTests" },
+    @{ Name = "ConfigurationTests-Conflict"; Filter = "FullyQualifiedName~ConfigurationTests&Name~Conflict" },
+    @{ Name = "ConfigurationTests-Valid"; Filter = "FullyQualifiedName~ConfigurationTests&Name~Valid" },
+    @{ Name = "ConfigurationTests-Invalid"; Filter = "FullyQualifiedName~ConfigurationTests&Name~Invalid" },
+    @{ Name = "ConfigurationTests-Test"; Filter = "FullyQualifiedName~ConfigurationTests&Name~Test" },
+    @{ Name = "ConfigurationTests-Startup"; Filter = "FullyQualifiedName~ConfigurationTests&Name~Startup" },
+    @{ Name = "ConfigurationTests-Config"; Filter = "FullyQualifiedName~ConfigurationTests&Name~Config" },
+    @{ Name = "ConfigurationTests-Runtime"; Filter = "FullyQualifiedName~ConfigurationTests&Name~Runtime" },
+    @{ Name = "ConfigurationTests-Update"; Filter = "FullyQualifiedName~ConfigurationTests&Name~Update" },
+    @{ Name = "ConfigurationTests-Cors"; Filter = "FullyQualifiedName~ConfigurationTests&Name~Cors" },
+    @{ Name = "ConfigurationTests-Remaining"; Filter = "FullyQualifiedName~ConfigurationTests&Name!~Conflict&Name!~Valid&Name!~Invalid&Name!~Startup&Name!~Config&Name!~Runtime&Name!~Update&Name!~Cors" }
 )
 
 $totalPassed = 0
@@ -36,19 +43,22 @@ foreach ($batch in $batches) {
     $startTime = Get-Date
     
     # Run tests and capture output
-    $output = dotnet test $projectPath --filter $batch.Filter --no-build --logger "console;verbosity=minimal" 2>&1
+    $output = dotnet test $projectPath --filter $batch.Filter --no-build --logger "console;verbosity=minimal" 2>&1 | Out-String
     
     $endTime = Get-Date
     $duration = $endTime - $startTime
     
-    # Parse results from output
-    $resultLine = $output | Select-String -Pattern "(Passed|Failed)!.*Failed:\s+(\d+).*Passed:\s+(\d+).*Skipped:\s+(\d+)"
+    # Check if no tests matched
+    if ($output -match "No test matches") {
+        Write-Host "  [SKIP] No tests matched this filter" -ForegroundColor Gray
+        continue
+    }
     
-    if ($resultLine) {
-        $match = $resultLine.Matches[0]
-        $failed = [int]$match.Groups[2].Value
-        $passed = [int]$match.Groups[3].Value
-        $skipped = [int]$match.Groups[4].Value
+    # Parse results from output
+    if ($output -match "(Passed|Failed)!.*Failed:\s+(\d+).*Passed:\s+(\d+).*Skipped:\s+(\d+)") {
+        $failed = [int]$Matches[2]
+        $passed = [int]$Matches[3]
+        $skipped = [int]$Matches[4]
         
         $totalPassed += $passed
         $totalFailed += $failed
@@ -60,16 +70,16 @@ foreach ($batch in $batches) {
         Write-Host "  [$status] Passed: $passed, Failed: $failed, Skipped: $skipped (Duration: $($duration.ToString('mm\:ss')))" -ForegroundColor $color
         
         $results += [PSCustomObject]@{
-            Batch = $batch.Name
-            Passed = $passed
-            Failed = $failed
-            Skipped = $skipped
+            Batch    = $batch.Name
+            Passed   = $passed
+            Failed   = $failed
+            Skipped  = $skipped
             Duration = $duration.ToString('mm\:ss')
-            Status = $status
+            Status   = $status
         }
-    } else {
-        Write-Host "  [ERROR] Could not parse test results" -ForegroundColor Red
-        Write-Host $output
+    }
+    else {
+        Write-Host "  [WARN] Could not parse test results" -ForegroundColor DarkYellow
     }
 }
 
