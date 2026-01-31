@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Azure.DataApiBuilder.Service.Tests.TestInfrastructure;
 
 namespace Azure.DataApiBuilder.Service.Tests.Configuration.HotReload;
 
@@ -186,7 +187,8 @@ public class ConfigurationHotReloadTests
     {
         // Arrange
         GenerateConfigFile(connectionString: $"{ConfigurationTests.GetConnectionStringFromEnvironmentConfig(TestCategory.MSSQL).Replace("\\", "\\\\")}");
-        _testServer = new(Program.CreateWebHostBuilder(new string[] { "--ConfigFileName", CONFIG_FILE_NAME }));
+        using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(new string[] { "--ConfigFileName", CONFIG_FILE_NAME });
+        _testServer = factory.Server;
         _testClient = _testServer.CreateClient();
         _configProvider = _testServer.Services.GetService<RuntimeConfigProvider>();
 

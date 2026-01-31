@@ -13,6 +13,7 @@ using Azure.DataApiBuilder.Service.Tests.SqlTests;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Azure.DataApiBuilder.Service.Tests.TestInfrastructure;
 
 namespace Azure.DataApiBuilder.Service.Tests.Authorization
 {
@@ -38,7 +39,8 @@ namespace Azure.DataApiBuilder.Service.Tests.Authorization
                 $"--ConfigFileName={SIMULATOR_CONFIG}"
             ];
 
-            _server = new(Program.CreateWebHostBuilder(args));
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            _server = factory.Server;
             _client = _server.CreateClient();
         }
 

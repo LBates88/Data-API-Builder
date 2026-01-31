@@ -11,6 +11,7 @@ using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 using static Azure.DataApiBuilder.Service.Tests.Configuration.ConfigurationTests;
+using Azure.DataApiBuilder.Service.Tests.TestInfrastructure;
 
 namespace Azure.DataApiBuilder.Service.Tests.Configuration.Telemetry;
 
@@ -76,7 +77,8 @@ public class OpenTelemetryTests
         {
             $"--ConfigFileName={CONFIG_WITH_TELEMETRY}"
         };
-        using TestServer server = new(Program.CreateWebHostBuilder(args));
+        using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
 
         // Additional assertions to check if OpenTelemetry is enabled correctly in services
         IServiceProvider serviceProvider = server.Services;
@@ -101,7 +103,8 @@ public class OpenTelemetryTests
         {
             $"--ConfigFileName={CONFIG_WITHOUT_TELEMETRY}"
         };
-        using TestServer server = new(Program.CreateWebHostBuilder(args));
+        using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
 
         // Additional assertions to check if OpenTelemetry is disabled correctly in services
         IServiceProvider serviceProvider = server.Services;

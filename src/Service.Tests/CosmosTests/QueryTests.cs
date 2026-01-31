@@ -20,6 +20,7 @@ using Microsoft.Azure.Cosmos;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Newtonsoft.Json.Linq;
+using Azure.DataApiBuilder.Service.Tests.TestInfrastructure;
 
 namespace Azure.DataApiBuilder.Service.Tests.CosmosTests
 {
@@ -490,8 +491,10 @@ fragment p on Planet { id }
         {
             string[] args = GetArgumentsForHost();
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
+
             {
                 string id = _idList[0];
 
@@ -558,8 +561,10 @@ mutation {{
         {
             string[] args = GetArgumentsForHost();
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
+
             {
                 // Execute the first query and hold the last item for comparison with the cached value at a later step
                 JObject lastItemFromFirstQuery = await ExecutePaginatedQueryAndReturnLastPage(server, client);

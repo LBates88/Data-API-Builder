@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using static Azure.DataApiBuilder.Service.Tests.Configuration.ConfigurationEndpoints;
 using static Azure.DataApiBuilder.Service.Tests.Configuration.TestConfigFileReader;
+using Azure.DataApiBuilder.Service.Tests.TestInfrastructure;
 
 namespace Azure.DataApiBuilder.Service.Tests.Configuration;
 
@@ -24,7 +25,8 @@ public class LoadConfigViaEndpointTests
     [DataRow(CONFIGURATION_ENDPOINT_V2)]
     public async Task CanLoadConfigWithMissingEnvironmentVariables(string configurationEndpoint)
     {
-        TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
+        using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            var server = factory.Server;
         HttpClient httpClient = server.CreateClient();
 
         (RuntimeConfig config, JsonContent content) = GetParameterContent(configurationEndpoint);
@@ -46,7 +48,8 @@ public class LoadConfigViaEndpointTests
     public async Task CanLoadConfigWithEnvironmentVariables(string configurationEndpoint)
     {
         Environment.SetEnvironmentVariable("schema", "schema.graphql");
-        TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
+        using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            var server = factory.Server;
         HttpClient httpClient = server.CreateClient();
 
         (RuntimeConfig config, JsonContent content) = GetParameterContent(configurationEndpoint);

@@ -40,7 +40,9 @@ using Azure.DataApiBuilder.Service.Tests.OpenApiIntegration;
 using Azure.DataApiBuilder.Service.Tests.SqlTests;
 using HotChocolate;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Azure.DataApiBuilder.Service.Tests.TestInfrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
@@ -690,20 +692,23 @@ type Moon {
             string[] args,
             bool isUpdateableRuntimeConfig)
         {
-            TestServer server;
+            DataApiBuilderWebApplicationFactory? factory = null;
 
             try
             {
                 if (isUpdateableRuntimeConfig)
                 {
-                    server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(args));
+                    factory = new DataApiBuilderWebApplicationFactory()
+                        .WithInMemoryConfig()
+                        .WithCommandLineArgs(args);
                 }
                 else
                 {
-                    server = new(Program.CreateWebHostBuilder(args));
+                    factory = new DataApiBuilderWebApplicationFactory()
+                        .WithCommandLineArgs(args);
                 }
 
-                HttpClient httpClient = server.CreateClient();
+                HttpClient httpClient = factory.CreateClient();
                 HttpResponseMessage result = await httpClient.GetAsync("/graphql");
                 Assert.AreEqual(HttpStatusCode.ServiceUnavailable, result.StatusCode);
             }
@@ -714,6 +719,10 @@ type Moon {
                 Assert.AreEqual(
                     $"Could not initialize the engine with the runtime config file: {DEFAULT_CONFIG_FILE_NAME}",
                     e.Message);
+            }
+            finally
+            {
+                factory?.Dispose();
             }
         }
 
@@ -729,7 +738,10 @@ type Moon {
             string[] args,
             bool expectedIsHttpsRedirectionDisabled)
         {
-            Program.CreateWebHostBuilder(args).Build();
+            using var factory = new DataApiBuilderWebApplicationFactory()
+                .WithCommandLineArgs(args);
+            // Access Server to trigger host initialization
+            _ = factory.Server;
             Assert.AreEqual(expectedIsHttpsRedirectionDisabled, Program.IsHttpsRedirectionDisabled);
         }
 
@@ -977,8 +989,9 @@ type Moon {
         [DataRow(CONFIGURATION_ENDPOINT_V2)]
         public async Task TestConflictAlreadySetConfiguration(string configurationEndpoint)
         {
-            TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            var server = factory.Server;
+            HttpClient httpClient = factory.CreateClient();
 
             JsonContent content = GetJsonContentForCosmosConfigRequest(configurationEndpoint);
 
@@ -996,8 +1009,9 @@ type Moon {
         {
             Environment.SetEnvironmentVariable
                 (ASP_NET_CORE_ENVIRONMENT_VAR_NAME, COSMOS_ENVIRONMENT);
-            TestServer server = new(Program.CreateWebHostBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory();
+            var server = factory.Server;
+            HttpClient httpClient = factory.CreateClient();
 
             ValidateCosmosDbSetup(server);
 
@@ -1013,8 +1027,8 @@ type Moon {
         [DataRow(CONFIGURATION_ENDPOINT_V2)]
         public async Task TestSettingConfigurations(string configurationEndpoint)
         {
-            TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            HttpClient httpClient = factory.CreateClient();
 
             JsonContent content = GetJsonContentForCosmosConfigRequest(configurationEndpoint);
 
@@ -1028,8 +1042,8 @@ type Moon {
         [DataRow(CONFIGURATION_ENDPOINT_V2)]
         public async Task TestInvalidConfigurationAtRuntime(string configurationEndpoint)
         {
-            TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            HttpClient httpClient = factory.CreateClient();
 
             JsonContent content = GetJsonContentForCosmosConfigRequest(configurationEndpoint, "invalidString");
 
@@ -1043,8 +1057,9 @@ type Moon {
         [DataRow(CONFIGURATION_ENDPOINT_V2)]
         public async Task TestSettingFailureConfigurations(string configurationEndpoint)
         {
-            TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            var server = factory.Server;
+            HttpClient httpClient = factory.CreateClient();
 
             JsonContent content = GetJsonContentForCosmosConfigRequest(configurationEndpoint);
 
@@ -1065,8 +1080,9 @@ type Moon {
         [DataRow(CONFIGURATION_ENDPOINT_V2)]
         public async Task TestLongRunningConfigUpdatedHandlerConfigurations(string configurationEndpoint)
         {
-            TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            var server = factory.Server;
+            HttpClient httpClient = factory.CreateClient();
 
             JsonContent content = GetJsonContentForCosmosConfigRequest(configurationEndpoint);
 
@@ -1104,8 +1120,8 @@ type Moon {
         [DataRow(CONFIGURATION_ENDPOINT_V2)]
         public async Task TestSqlSettingPostStartupConfigurations(string configurationEndpoint)
         {
-            TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            HttpClient httpClient = factory.CreateClient();
 
             RuntimeConfig configuration = AuthorizationHelpers.InitRuntimeConfig(
                 entityName: POST_STARTUP_CONFIG_ENTITY,
@@ -1183,8 +1199,9 @@ type Moon {
         [DataRow(CONFIGURATION_ENDPOINT_V2)]
         public async Task TestValidMultiSourceRunTimePostStartupConfigurations(string configurationEndpoint)
         {
-            TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            var server = factory.Server;
+            HttpClient httpClient = factory.CreateClient();
 
             RuntimeConfig config = AuthorizationHelpers.InitRuntimeConfig(
                 entityName: POST_STARTUP_CONFIG_ENTITY,
@@ -1215,7 +1232,8 @@ type Moon {
         public void TestLoadingLocalCosmosSettings()
         {
             Environment.SetEnvironmentVariable(ASP_NET_CORE_ENVIRONMENT_VAR_NAME, COSMOS_ENVIRONMENT);
-            TestServer server = new(Program.CreateWebHostBuilder(Array.Empty<string>()));
+            using var factory = new DataApiBuilderWebApplicationFactory();
+            var server = factory.Server;
 
             ValidateCosmosDbSetup(server);
         }
@@ -1225,8 +1243,9 @@ type Moon {
         [DataRow(CONFIGURATION_ENDPOINT_V2)]
         public async Task TestLoadingAccessTokenForCosmosClient(string configurationEndpoint)
         {
-            TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
-            HttpClient httpClient = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            var server = factory.Server;
+            HttpClient httpClient = factory.CreateClient();
 
             JsonContent content = GetJsonContentForCosmosConfigRequest(configurationEndpoint, null, true);
 
@@ -1243,7 +1262,8 @@ type Moon {
         public void TestLoadingLocalMsSqlSettings()
         {
             Environment.SetEnvironmentVariable(ASP_NET_CORE_ENVIRONMENT_VAR_NAME, MSSQL_ENVIRONMENT);
-            TestServer server = new(Program.CreateWebHostBuilder(Array.Empty<string>()));
+            using var factory = new DataApiBuilderWebApplicationFactory();
+            var server = factory.Server;
 
             QueryEngineFactory queryEngineFactory = (QueryEngineFactory)server.Services.GetService(typeof(IQueryEngineFactory));
             Assert.IsInstanceOfType(queryEngineFactory.GetQueryEngine(DatabaseType.MSSQL), typeof(SqlQueryEngine));
@@ -1263,7 +1283,8 @@ type Moon {
         public void TestLoadingLocalPostgresSettings()
         {
             Environment.SetEnvironmentVariable(ASP_NET_CORE_ENVIRONMENT_VAR_NAME, POSTGRESQL_ENVIRONMENT);
-            TestServer server = new(Program.CreateWebHostBuilder(Array.Empty<string>()));
+            using var factory = new DataApiBuilderWebApplicationFactory();
+            var server = factory.Server;
 
             QueryEngineFactory queryEngineFactory = (QueryEngineFactory)server.Services.GetService(typeof(IQueryEngineFactory));
             Assert.IsInstanceOfType(queryEngineFactory.GetQueryEngine(DatabaseType.PostgreSQL), typeof(SqlQueryEngine));
@@ -1283,7 +1304,8 @@ type Moon {
         public void TestLoadingLocalMySqlSettings()
         {
             Environment.SetEnvironmentVariable(ASP_NET_CORE_ENVIRONMENT_VAR_NAME, MYSQL_ENVIRONMENT);
-            TestServer server = new(Program.CreateWebHostBuilder(Array.Empty<string>()));
+            using var factory = new DataApiBuilderWebApplicationFactory();
+            var server = factory.Server;
 
             QueryEngineFactory queryEngineFactory = (QueryEngineFactory)server.Services.GetService(typeof(IQueryEngineFactory));
             Assert.IsInstanceOfType(queryEngineFactory.GetQueryEngine(DatabaseType.MySQL), typeof(SqlQueryEngine));
@@ -1305,8 +1327,8 @@ type Moon {
         public async Task TestOverridingLocalSettingsFails(string configurationEndpoint)
         {
             Environment.SetEnvironmentVariable(ASP_NET_CORE_ENVIRONMENT_VAR_NAME, COSMOS_ENVIRONMENT);
-            TestServer server = new(Program.CreateWebHostBuilder(Array.Empty<string>()));
-            HttpClient client = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory();
+            HttpClient client = factory.CreateClient();
 
             JsonContent config = GetJsonContentForCosmosConfigRequest(configurationEndpoint);
 
@@ -1319,8 +1341,9 @@ type Moon {
         [DataRow(CONFIGURATION_ENDPOINT_V2)]
         public async Task TestSettingConfigurationCreatesCorrectClasses(string configurationEndpoint)
         {
-            TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>()));
-            HttpClient client = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            var server = factory.Server;
+            HttpClient client = factory.CreateClient();
 
             JsonContent content = GetJsonContentForCosmosConfigRequest(configurationEndpoint);
 
@@ -1429,7 +1452,8 @@ type Moon {
             $"{COSMOS_ENVIRONMENT}{CONFIG_EXTENSION}"
         };
 
-            TestServer server = new(Program.CreateWebHostBuilder(args));
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
 
             ValidateCosmosDbSetup(server);
         }
@@ -1446,7 +1470,8 @@ type Moon {
             Environment.SetEnvironmentVariable(
                 RUNTIME_ENVIRONMENT_VAR_NAME, COSMOS_ENVIRONMENT);
 
-            TestServer server = new(Program.CreateWebHostBuilder(Array.Empty<string>()));
+            using var factory = new DataApiBuilderWebApplicationFactory();
+            var server = factory.Server;
 
             ValidateCosmosDbSetup(server);
         }
@@ -1954,8 +1979,9 @@ type Moon {
             };
 
             // Non-Hosted Scenario
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 string query = @"{
                     book_by_pk(id: 1) {
@@ -2092,7 +2118,8 @@ type Moon {
 
             try
             {
-                TestServer server = new(Program.CreateWebHostBuilder(Array.Empty<string>()));
+                using var factory = new DataApiBuilderWebApplicationFactory();
+                var server = factory.Server;
                 _ = server.Services.GetService(typeof(CosmosClientProvider)) as CosmosClientProvider;
                 Assert.Fail($"{RUNTIME_ENV_CONNECTION_STRING} is not given highest precedence");
             }
@@ -2186,8 +2213,9 @@ type Moon {
                 $"--ConfigFileName={CUSTOM_CONFIG}"
             };
 
-            using TestServer server = new(Program.CreateWebHostBuilder(args));
-            using HttpClient client = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 HttpRequestMessage request = new(HttpMethod.Get, endpoint);
 
@@ -2236,8 +2264,9 @@ type Moon {
 
             string[] args = new[] { $"--ConfigFileName={CUSTOM_CONFIG}" };
 
-            using TestServer server = new(Program.CreateWebHostBuilder(args));
-            using HttpClient client = server.CreateClient();
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             string query = @"{
                     book_by_pk(id: 1) {
                        id,
@@ -2294,8 +2323,9 @@ type Moon {
                 $"--ConfigFileName={CUSTOM_CONFIG}"
         };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 HttpMethod httpMethod = SqlTestHelper.ConvertRestMethodToHttpMethod(requestType);
                 HttpRequestMessage request;
@@ -2371,8 +2401,9 @@ type Moon {
                     $"--ConfigFileName={configFileName}"
             };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 HttpMethod httpMethod = SqlTestHelper.ConvertRestMethodToHttpMethod(requestType);
                 HttpRequestMessage request = new(httpMethod, requestPath);
@@ -2459,8 +2490,9 @@ type Moon {
                     $"--ConfigFileName={configFileName}"
             };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 try
                 {
@@ -2516,8 +2548,9 @@ type Moon {
                     $"--ConfigFileName={CUSTOM_CONFIG}"
             };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 string requestPath = "/api/MappedBookmarks";
                 HttpMethod httpMethod = SqlTestHelper.ConvertRestMethodToHttpMethod(SupportedHttpVerb.Get);
@@ -2590,8 +2623,9 @@ type Moon {
             };
 
             // Non-Hosted Scenario
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 string query = @"{
                     book_by_pk(id: 1) {
@@ -2624,23 +2658,24 @@ type Moon {
 
             // Hosted Scenario
             // Instantiate new server with no runtime config for post-startup configuration hydration tests.
-            using (TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>())))
-            using (HttpClient client = server.CreateClient())
+            using var factory2 = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            var server2 = factory2.Server;
+            using HttpClient client2 = factory2.CreateClient();
             {
                 JsonContent content = GetPostStartupConfigParams(MSSQL_ENVIRONMENT, configuration, configurationEndpoint);
 
-                HttpResponseMessage postResult = await client.PostAsync(configurationEndpoint, content);
+                HttpResponseMessage postResult = await client2.PostAsync(configurationEndpoint, content);
                 Assert.AreEqual(HttpStatusCode.OK, postResult.StatusCode, "The hydration post-response is different from the expected result.");
 
-                HttpStatusCode restResponseCode = await GetRestResponsePostConfigHydration(client, configuration.Runtime.Rest);
+                HttpStatusCode restResponseCode = await GetRestResponsePostConfigHydration(client2, configuration.Runtime.Rest);
                 Assert.AreEqual(expected: expectedStatusCodeForREST, actual: restResponseCode, "The REST hydration post-response is different from the expected result.");
 
-                HttpStatusCode graphqlResponseCode = await GetGraphQLResponsePostConfigHydration(client, configuration.Runtime.GraphQL);
+                HttpStatusCode graphqlResponseCode = await GetGraphQLResponsePostConfigHydration(client2, configuration.Runtime.GraphQL);
                 Assert.AreEqual(expected: expectedStatusCodeForGraphQL, actual: graphqlResponseCode, "The GraphQL hydration post-response is different from the expected result.");
 
                 // TODO: Issue #3012 - Currently DAB is unable to start MCP with the hydration post-response.
                 // This needs to be fixed before uncommenting the MCP check
-                // HttpStatusCode mcpResponseCode = await GetMcpResponse(client, configuration.Runtime.Mcp);
+                // HttpStatusCode mcpResponseCode = await GetMcpResponse(client2, configuration.Runtime.Mcp);
                 // Assert.AreEqual(expected: expectedStatusCodeForMcp, actual: mcpResponseCode, "The MCP hydration post-response is different from the expected result.");
             }
         }
@@ -2704,8 +2739,9 @@ type Moon {
             };
 
             string authToken = AuthTestHelper.CreateAppServiceEasyAuthToken();
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 try
                 {
@@ -2825,8 +2861,9 @@ type Moon {
                 $"--ConfigFileName={CUSTOM_CONFIG}"
             };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 // When multiple create operation is disabled, fields belonging to related entities are not generated for the input type objects of create operation.
                 // Executing a create mutation with fields belonging to related entities should be caught by Hotchocolate as unrecognized fields.
@@ -2943,8 +2980,9 @@ type Moon {
                 $"--ConfigFileName={CUSTOM_CONFIG}"
             };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
 
                 // When  a create multiple operation is enabled, the "publisher_id" field will generated as an optional field in the schema. But, when multiple create operation is disabled,
@@ -3025,8 +3063,9 @@ type Moon {
                 $"--ConfigFileName={CUSTOM_CONFIG}"
             };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 try
                 {
@@ -3160,8 +3199,9 @@ type Moon {
                 $"--ConfigFileName={CUSTOM_CONFIG}"
             };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 HttpMethod httpMethod = SqlTestHelper.ConvertRestMethodToHttpMethod(SupportedHttpVerb.Post);
                 HttpRequestMessage request = new(httpMethod, requestPath);
@@ -3268,8 +3308,9 @@ type Moon {
                 $"--ConfigFileName={CUSTOM_CONFIG}"
             };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 HttpMethod httpMethod = SqlTestHelper.ConvertRestMethodToHttpMethod(SupportedHttpVerb.Post);
                 HttpRequestMessage request = new(httpMethod, requestPath);
@@ -3362,8 +3403,9 @@ type Moon {
                 $"--ConfigFileName={CUSTOM_CONFIG}"
             };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 HttpMethod httpMethod = SqlTestHelper.ConvertRestMethodToHttpMethod(SupportedHttpVerb.Post);
                 string requestBody = @"{
@@ -3437,8 +3479,9 @@ type Moon {
                 $"--ConfigFileName={CUSTOM_CONFIG}"
         };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 string query = @"{
                     books_view_alls {
@@ -3490,8 +3533,9 @@ type Moon {
                 $"--ConfigFileName={CUSTOM_CONFIG}"
             };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 string query = @"{
                     books {
@@ -3662,7 +3706,8 @@ type Planet @model(name:""PlanetAlias"") {
             // This test only checks for startup errors, so no requests are sent to the test server.
             try
             {
-                using TestServer server = new(Program.CreateWebHostBuilder(args));
+                using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+                var server = factory.Server;
                 Assert.IsFalse(expectError, message: "Expected error faulting AppService config in production mode.");
             }
             catch (DataApiBuilderException ex)
@@ -3701,22 +3746,24 @@ type Planet @model(name:""PlanetAlias"") {
             $"--ConfigFileName={CUSTOM_CONFIG}"
         };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 await ExecuteGraphQLIntrospectionQueries(server, client, expectError);
             }
 
             // Instantiate new server with no runtime config for post-startup configuration hydration tests.
-            using (TestServer server = new(Program.CreateWebHostFromInMemoryUpdatableConfBuilder(Array.Empty<string>())))
-            using (HttpClient client = server.CreateClient())
+            using var factory2 = new DataApiBuilderWebApplicationFactory().WithInMemoryConfig();
+            var server2 = factory2.Server;
+            using HttpClient client2 = factory2.CreateClient();
             {
                 JsonContent content = GetPostStartupConfigParams(MSSQL_ENVIRONMENT, configuration, configurationEndpoint);
-                HttpStatusCode responseCode = await HydratePostStartupConfiguration(client, content, configurationEndpoint, configuration.Runtime.Rest);
+                HttpStatusCode responseCode = await HydratePostStartupConfiguration(client2, content, configurationEndpoint, configuration.Runtime.Rest);
 
                 Assert.AreEqual(expected: HttpStatusCode.OK, actual: responseCode, message: "Configuration hydration failed.");
 
-                await ExecuteGraphQLIntrospectionQueries(server, client, expectError);
+                await ExecuteGraphQLIntrospectionQueries(server2, client2, expectError);
             }
         }
 
@@ -3777,7 +3824,8 @@ type Planet @model(name:""PlanetAlias"") {
 
             try
             {
-                using TestServer server = new(Program.CreateWebHostBuilder(args));
+                using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+                var server = factory.Server;
                 Assert.IsFalse(expectError, message: "Expected startup to fail.");
             }
             catch (Exception ex)
@@ -3846,8 +3894,9 @@ type Planet @model(name:""PlanetAlias"") {
                 $"--ConfigFileName={CUSTOM_CONFIG}"
         };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 HttpRequestMessage initialRequest = new(HttpMethod.Get, swaggerEndpoint);
 
@@ -4034,7 +4083,8 @@ type Planet @model(name:""PlanetAlias"") {
 
             // Start a new server with the custom log level to ensure the
             // instantiation of the valid log level filters works as expected.
-            TestServer server = new(Program.CreateWebHostBuilder(args));
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
             RuntimeConfigProvider runtimeConfigProvider = server.Services.GetService<RuntimeConfigProvider>();
 
             // RuntimeConfig with instantiated log level filters.
@@ -4573,7 +4623,8 @@ type Planet @model(name:""PlanetAlias"") {
                 $"--ConfigFileName={CUSTOM_CONFIG_FILENAME}"
         };
 
-            using TestServer server = new(Program.CreateWebHostBuilder(args));
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+                var server = factory.Server;
             using HttpClient client = server.CreateClient();
             // Setup and send GET request
             HttpRequestMessage readOpenApiDocumentRequest = new(HttpMethod.Get, $"{RestRuntimeOptions.DEFAULT_PATH}/{OPENAPI_DOCUMENT_ENDPOINT}");
@@ -4635,7 +4686,8 @@ type Planet @model(name:""PlanetAlias"") {
                 $"--ConfigFileName={CUSTOM_CONFIG_FILENAME}"
             };
 
-            using TestServer server = new(Program.CreateWebHostBuilder(args));
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+                var server = factory.Server;
             using HttpClient client = server.CreateClient();
 
             // Setup and send GET request to root path.
@@ -4695,7 +4747,8 @@ type Planet @model(name:""PlanetAlias"") {
                 $"--ConfigFileName={CUSTOM_CONFIG_FILENAME}"
         };
 
-            using TestServer server = new(Program.CreateWebHostBuilder(args));
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+                var server = factory.Server;
             using HttpClient client = server.CreateClient();
             // Setup and send GET request
             HttpRequestMessage readOpenApiDocumentRequest = new(HttpMethod.Get, $"{RestRuntimeOptions.DEFAULT_PATH}/{OpenApiDocumentor.OPENAPI_ROUTE}");
@@ -4791,7 +4844,8 @@ type Planet @model(name:""PlanetAlias"") {
                 $"--ConfigFileName={CUSTOM_CONFIG_FILENAME}"
             };
 
-            using TestServer server = new(Program.CreateWebHostBuilder(args));
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+                var server = factory.Server;
             using HttpClient client = server.CreateClient();
 
             // Setup and send GET request
@@ -4912,7 +4966,8 @@ type Planet @model(name:""PlanetAlias"") {
                 $"--ConfigFileName={CUSTOM_CONFIG_FILENAME}"
             };
 
-            using TestServer server = new(Program.CreateWebHostBuilder(args));
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+                var server = factory.Server;
             using HttpClient client = server.CreateClient();
 
             // Setup and send GET request with X-Forwarded-* headers
@@ -5010,8 +5065,9 @@ type Planet @model(name:""PlanetAlias"") {
                 $"--ConfigFileName={CUSTOM_CONFIG}"
             };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 string query;
                 if (operationType is GraphQLOperation.Mutation)
@@ -5109,8 +5165,9 @@ type Planet @model(name:""PlanetAlias"") {
                 $"--ConfigFileName={CUSTOM_CONFIG}"
             };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 // nested depth:6
                 string query = @"{
@@ -5192,8 +5249,9 @@ type Planet @model(name:""PlanetAlias"") {
                 $"--ConfigFileName={CUSTOM_CONFIG}"
             };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
             {
                 // requested query operation has depth of 2
                 string query = @"{

@@ -1,11 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
+    
+    <IsTestProject>true</IsTestProject>
+    
     <IsPackable>false</IsPackable>
-    <Nullable>disable</Nullable>
+    <Nullable>enable</Nullable>
     <OutputPath>$(BaseOutputPath)\tests</OutputPath>
     <NoWarn>NU1603</NoWarn>
+    
+    <RollForward>LatestMajor</RollForward>
   </PropertyGroup>
 
   <ItemGroup>

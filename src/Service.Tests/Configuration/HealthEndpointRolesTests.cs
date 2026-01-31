@@ -12,6 +12,7 @@ using Azure.DataApiBuilder.Core.Authorization;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using static Azure.DataApiBuilder.Core.AuthenticationHelpers.AppServiceAuthentication;
+using Azure.DataApiBuilder.Service.Tests.TestInfrastructure;
 
 namespace Azure.DataApiBuilder.Service.Tests.Configuration
 {
@@ -70,8 +71,10 @@ namespace Azure.DataApiBuilder.Service.Tests.Configuration
                 $"--ConfigFileName={CUSTOM_CONFIG_FILENAME}"
             };
 
-            using (TestServer server = new(Program.CreateWebHostBuilder(args)))
-            using (HttpClient client = server.CreateClient())
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
+            using HttpClient client = factory.CreateClient();
+
             {
                 // Sends a GET request to a protected entity which requires a specific role to access.
                 // Authorization checks

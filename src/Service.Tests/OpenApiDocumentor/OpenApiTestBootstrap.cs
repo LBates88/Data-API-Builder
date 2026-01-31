@@ -11,6 +11,7 @@ using Azure.DataApiBuilder.Config.ObjectModel;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.OpenApi.Models;
 using Microsoft.OpenApi.Readers;
+using Azure.DataApiBuilder.Service.Tests.TestInfrastructure;
 
 namespace Azure.DataApiBuilder.Service.Tests.OpenApiIntegration
 {
@@ -53,7 +54,8 @@ namespace Azure.DataApiBuilder.Service.Tests.OpenApiIntegration
                 $"--ConfigFileName={configFileName}"
             };
 
-            using TestServer server = new(Program.CreateWebHostBuilder(args));
+            using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
+            var server = factory.Server;
             using HttpClient client = server.CreateClient();
             {
                 HttpRequestMessage request = new(HttpMethod.Get, "/api/openapi");
