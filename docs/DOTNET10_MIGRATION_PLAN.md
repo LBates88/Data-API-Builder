@@ -133,26 +133,23 @@ Common issues to watch for:
 - [ ] All warnings reviewed and addressed (or documented as acceptable)
 
 > [!NOTE]
-> **Remaining ASPDEPR008 Patterns (5 warnings)**
-> 
-> These test files have complex code patterns that need **manual refactoring** to replace deprecated `TestServer` usage:
-> 
-> | File | Line | Pattern |
-> |------|------|---------|
-> | `TelemetryTests.cs` | 91 | Uses TestServer in async test with static helper |
-> | `TelemetryTests.cs` | 160 | Uses TestServer in async test with static helper |
-> | `ConfigurationHotReloadTests.cs` | 190 | Complex async/await TestServer pattern |
-> | `AuthorizationResolverHotReloadTests.cs` | 202 | Complex async/await TestServer pattern |
-> | `SimulatorIntegrationTests.cs` | 42 | Uses different syntax pattern |
-> 
-> **Refactoring approach:**
-> Replace `new TestServer(Program.CreateWebHostBuilder(args))` with:
-> ```csharp
-> using var factory = new DataApiBuilderWebApplicationFactory().WithCommandLineArgs(args);
-> var server = factory.Server;
-> ```
-> 
-> **Date Added:** 2026-01-16
+> **ASPDEPR008 Warnings - RESOLVED ✅ (2026-01-31)**
+>
+> All deprecated `WebHost.CreateDefaultBuilder()` and `TestServer(IWebHostBuilder)` patterns have been successfully migrated:
+>
+> **Actions Taken:**
+> 1. ✅ All test files migrated to use `DataApiBuilderWebApplicationFactory`
+> 2. ✅ Deprecated methods `CreateWebHostBuilder` and `CreateWebHostFromInMemoryUpdatableConfBuilder` removed from `Program.cs`
+> 3. ✅ Validation tests updated to verify deprecated methods are removed
+> 4. ✅ New methods `CreateTestHostBuilder` and `CreateInMemoryTestHostBuilder` use modern `IHostBuilder` pattern
+>
+> **Files Previously Requiring Refactoring (Now Complete):**
+> - ✅ `TelemetryTests.cs` - Now uses `DataApiBuilderWebApplicationFactory`
+> - ✅ `ConfigurationHotReloadTests.cs` - Now uses `DataApiBuilderWebApplicationFactory`
+> - ✅ `AuthorizationResolverHotReloadTests.cs` - Now uses `DataApiBuilderWebApplicationFactory`
+> - ✅ `SimulatorIntegrationTests.cs` - Now uses `DataApiBuilderWebApplicationFactory`
+>
+> **Result:** Zero ASPDEPR008 warnings in .NET 10 build.
 
 > [!WARNING]
 > **Nullable Reference Types Remediation Required (870+ Issues)**

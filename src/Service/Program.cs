@@ -338,35 +338,6 @@ namespace Azure.DataApiBuilder.Service
                     webBuilder.UseStartup(builder => new Startup(builder.Configuration, startupLogger));
                 });
 
-        // DEPRECATED: These methods use the obsolete WebHost.CreateDefaultBuilder() API.
-        // They are kept temporarily for backward compatibility with existing tests.
-        // New tests should use CreateTestHostBuilder() or CreateInMemoryTestHostBuilder() instead.
-        // TODO: Remove these methods after all tests are migrated to use the new IHostBuilder methods.
-
-        /// <summary>
-        /// DEPRECATED: Use CreateTestHostBuilder instead.
-        /// This method is kept for backward compatibility with existing tests.
-        /// </summary>
-        [Obsolete("Use CreateTestHostBuilder instead. This method uses deprecated WebHost API.")]
-        public static IWebHostBuilder CreateWebHostBuilder(string[] args) =>
-            WebHost
-                .CreateDefaultBuilder(args)
-                .ConfigureAppConfiguration((_, builder) =>
-                {
-                    AddConfigurationProviders(builder, args);
-                    DisableHttpsRedirectionIfNeeded(args);
-                })
-                .UseStartup<Startup>();
-
-        /// <summary>
-        /// DEPRECATED: Use CreateInMemoryTestHostBuilder instead.
-        /// This method is kept for backward compatibility with existing tests.
-        /// </summary>
-        [Obsolete("Use CreateInMemoryTestHostBuilder instead. This method uses deprecated WebHost API.")]
-        public static IWebHostBuilder CreateWebHostFromInMemoryUpdatableConfBuilder(string[] args) =>
-            WebHost.CreateDefaultBuilder(args)
-            .UseStartup<Startup>();
-
         /// <summary>
         /// Adds the various configuration providers.
         /// </summary>

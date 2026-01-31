@@ -29,7 +29,7 @@ namespace DataApiBuilder.Task1.Tests
         public void CreateTestHostBuilder_Exists()
         {
             // Arrange & Act
-            var method = typeof(Program).GetMethod("CreateTestHostBuilder", 
+            var method = typeof(Program).GetMethod("CreateTestHostBuilder",
                 BindingFlags.Public | BindingFlags.Static);
 
             // Assert
@@ -42,7 +42,7 @@ namespace DataApiBuilder.Task1.Tests
         public void CreateTestHostBuilder_ReturnsIHostBuilder()
         {
             // Arrange
-            var method = typeof(Program).GetMethod("CreateTestHostBuilder", 
+            var method = typeof(Program).GetMethod("CreateTestHostBuilder",
                 BindingFlags.Public | BindingFlags.Static);
 
             // Act
@@ -61,7 +61,7 @@ namespace DataApiBuilder.Task1.Tests
         public void CreateTestHostBuilder_AcceptsStringArrayArgs()
         {
             // Arrange
-            var method = typeof(Program).GetMethod("CreateTestHostBuilder", 
+            var method = typeof(Program).GetMethod("CreateTestHostBuilder",
                 BindingFlags.Public | BindingFlags.Static);
 
             // Act
@@ -109,7 +109,7 @@ namespace DataApiBuilder.Task1.Tests
         public void CreateInMemoryTestHostBuilder_Exists()
         {
             // Arrange & Act
-            var method = typeof(Program).GetMethod("CreateInMemoryTestHostBuilder", 
+            var method = typeof(Program).GetMethod("CreateInMemoryTestHostBuilder",
                 BindingFlags.Public | BindingFlags.Static);
 
             // Assert
@@ -122,7 +122,7 @@ namespace DataApiBuilder.Task1.Tests
         public void CreateInMemoryTestHostBuilder_ReturnsIHostBuilder()
         {
             // Arrange
-            var method = typeof(Program).GetMethod("CreateInMemoryTestHostBuilder", 
+            var method = typeof(Program).GetMethod("CreateInMemoryTestHostBuilder",
                 BindingFlags.Public | BindingFlags.Static);
 
             // Act
@@ -141,7 +141,7 @@ namespace DataApiBuilder.Task1.Tests
         public void CreateInMemoryTestHostBuilder_AcceptsStringArrayArgs()
         {
             // Arrange
-            var method = typeof(Program).GetMethod("CreateInMemoryTestHostBuilder", 
+            var method = typeof(Program).GetMethod("CreateInMemoryTestHostBuilder",
                 BindingFlags.Public | BindingFlags.Static);
 
             // Act
@@ -168,84 +168,52 @@ namespace DataApiBuilder.Task1.Tests
 
         #endregion
 
-        #region Deprecated Method Tests
+        #region Deprecated Method Removal Tests
 
         [TestMethod]
         [TestCategory("Task1")]
         [TestCategory("ProgramRefactoring")]
-        public void CreateWebHostBuilder_HasObsoleteAttribute()
+        public void DeprecatedMethods_HaveBeenRemoved()
         {
-            // Arrange
-            var method = typeof(Program).GetMethod("CreateWebHostBuilder", 
-                BindingFlags.Public | BindingFlags.Static);
-
-            // Act
-            var obsoleteAttr = method?.GetCustomAttribute<ObsoleteAttribute>();
-
-            // Assert
-            Assert.IsNotNull(obsoleteAttr, 
-                "CreateWebHostBuilder should be marked with [Obsolete] attribute");
-            Assert.IsTrue(
-                obsoleteAttr.Message?.Contains("CreateTestHostBuilder") ?? false,
-                "Obsolete message should reference the new method name");
-        }
-
-        [TestMethod]
-        [TestCategory("Task1")]
-        [TestCategory("ProgramRefactoring")]
-        public void CreateWebHostFromInMemoryUpdatableConfBuilder_HasObsoleteAttribute()
-        {
-            // Arrange
-            var method = typeof(Program).GetMethod("CreateWebHostFromInMemoryUpdatableConfBuilder", 
-                BindingFlags.Public | BindingFlags.Static);
-
-            // Act
-            var obsoleteAttr = method?.GetCustomAttribute<ObsoleteAttribute>();
-
-            // Assert
-            Assert.IsNotNull(obsoleteAttr, 
-                "CreateWebHostFromInMemoryUpdatableConfBuilder should be marked with [Obsolete] attribute");
-            Assert.IsTrue(
-                obsoleteAttr.Message?.Contains("CreateInMemoryTestHostBuilder") ?? false,
-                "Obsolete message should reference the new method name");
-        }
-
-        [TestMethod]
-        [TestCategory("Task1")]
-        [TestCategory("ProgramRefactoring")]
-        public void DeprecatedMethods_StillExistForBackwardCompatibility()
-        {
-            // These deprecated methods should still exist until all tests are migrated
+            // Verify that deprecated methods have been removed as part of .NET 10 migration
+            // These methods used WebHost.CreateDefaultBuilder which is deprecated in .NET 10
 
             // Arrange & Act
-            var createWebHostBuilder = typeof(Program).GetMethod("CreateWebHostBuilder", 
+            var createWebHostBuilder = typeof(Program).GetMethod("CreateWebHostBuilder",
                 BindingFlags.Public | BindingFlags.Static);
-            var createWebHostFromInMemory = typeof(Program).GetMethod("CreateWebHostFromInMemoryUpdatableConfBuilder", 
+            var createWebHostFromInMemory = typeof(Program).GetMethod("CreateWebHostFromInMemoryUpdatableConfBuilder",
                 BindingFlags.Public | BindingFlags.Static);
 
             // Assert
-            Assert.IsNotNull(createWebHostBuilder, 
-                "CreateWebHostBuilder should still exist for backward compatibility");
-            Assert.IsNotNull(createWebHostFromInMemory, 
-                "CreateWebHostFromInMemoryUpdatableConfBuilder should still exist for backward compatibility");
+            Assert.IsNull(createWebHostBuilder,
+                "CreateWebHostBuilder should be removed - use CreateTestHostBuilder instead");
+            Assert.IsNull(createWebHostFromInMemory,
+                "CreateWebHostFromInMemoryUpdatableConfBuilder should be removed - use CreateInMemoryTestHostBuilder instead");
         }
 
         [TestMethod]
         [TestCategory("Task1")]
         [TestCategory("ProgramRefactoring")]
-        public void DeprecatedMethods_ReturnIWebHostBuilder()
+        public void NewTestMethods_ExistAndReturnIHostBuilder()
         {
-            // Verify deprecated methods still return IWebHostBuilder for compatibility
+            // Verify that the new non-deprecated methods exist and return IHostBuilder
 
-            // Arrange
-            var createWebHostBuilder = typeof(Program).GetMethod("CreateWebHostBuilder", 
+            // Arrange & Act
+            var createTestHostBuilder = typeof(Program).GetMethod("CreateTestHostBuilder",
                 BindingFlags.Public | BindingFlags.Static);
-            var createWebHostFromInMemory = typeof(Program).GetMethod("CreateWebHostFromInMemoryUpdatableConfBuilder", 
+            var createInMemoryTestHostBuilder = typeof(Program).GetMethod("CreateInMemoryTestHostBuilder",
                 BindingFlags.Public | BindingFlags.Static);
 
             // Assert
-            Assert.AreEqual(typeof(IWebHostBuilder), createWebHostBuilder?.ReturnType);
-            Assert.AreEqual(typeof(IWebHostBuilder), createWebHostFromInMemory?.ReturnType);
+            Assert.IsNotNull(createTestHostBuilder,
+                "CreateTestHostBuilder should exist as replacement for CreateWebHostBuilder");
+            Assert.IsNotNull(createInMemoryTestHostBuilder,
+                "CreateInMemoryTestHostBuilder should exist as replacement for CreateWebHostFromInMemoryUpdatableConfBuilder");
+
+            Assert.AreEqual(typeof(IHostBuilder), createTestHostBuilder?.ReturnType,
+                "CreateTestHostBuilder should return IHostBuilder");
+            Assert.AreEqual(typeof(IHostBuilder), createInMemoryTestHostBuilder?.ReturnType,
+                "CreateInMemoryTestHostBuilder should return IHostBuilder");
         }
 
         #endregion
@@ -261,9 +229,9 @@ namespace DataApiBuilder.Task1.Tests
             // by checking that the methods exist and have summary comments
             // (We verify via the existence of the method with proper naming)
 
-            var createTestHostBuilder = typeof(Program).GetMethod("CreateTestHostBuilder", 
+            var createTestHostBuilder = typeof(Program).GetMethod("CreateTestHostBuilder",
                 BindingFlags.Public | BindingFlags.Static);
-            var createInMemoryTestHostBuilder = typeof(Program).GetMethod("CreateInMemoryTestHostBuilder", 
+            var createInMemoryTestHostBuilder = typeof(Program).GetMethod("CreateInMemoryTestHostBuilder",
                 BindingFlags.Public | BindingFlags.Static);
 
             Assert.IsNotNull(createTestHostBuilder);
