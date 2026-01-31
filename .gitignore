@@ -38,3 +38,9 @@ dab-config*.json
 
 # Verify test files
 *.received.*
+
+# Build and test output logs
+build-output.txt
+build-warnings.txt
+test-output.log
+test-results.txt
