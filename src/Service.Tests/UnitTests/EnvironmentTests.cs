@@ -88,12 +88,16 @@ public class EnvironmentTests
         }
 
         string originalEnvValue = Environment.GetEnvironmentVariable(ASPNETCORE_URLS_NAME);
+        string originalHttpPorts = Environment.GetEnvironmentVariable("ASPNETCORE_HTTP_PORTS");
+
         Environment.SetEnvironmentVariable(ASPNETCORE_URLS_NAME, input);
+        Environment.SetEnvironmentVariable("ASPNETCORE_HTTP_PORTS", null); // Clear to prevent interference
 
         // Act
         Assert.AreEqual(expected, Program.ValidateAspNetCoreUrls());
 
         // Cleanup
         Environment.SetEnvironmentVariable(ASPNETCORE_URLS_NAME, originalEnvValue);
+        Environment.SetEnvironmentVariable("ASPNETCORE_HTTP_PORTS", originalHttpPorts);
     }
 }

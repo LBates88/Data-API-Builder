@@ -115,9 +115,13 @@ namespace Azure.DataApiBuilder.Service.Tests.UnitTests
         private static void TestPortResolution(string aspnetcoreUrls, string defaultPort, int expectedPort)
         {
             string originalUrls = Environment.GetEnvironmentVariable("ASPNETCORE_URLS");
+            string originalHttpPorts = Environment.GetEnvironmentVariable("ASPNETCORE_HTTP_PORTS");
             string originalDefaultPort = Environment.GetEnvironmentVariable("DEFAULT_PORT");
+
             Environment.SetEnvironmentVariable("ASPNETCORE_URLS", aspnetcoreUrls);
+            Environment.SetEnvironmentVariable("ASPNETCORE_HTTP_PORTS", null); // Clear to prevent interference
             Environment.SetEnvironmentVariable("DEFAULT_PORT", defaultPort);
+
             try
             {
                 int port = PortResolutionHelper.ResolveInternalPort();
@@ -126,6 +130,7 @@ namespace Azure.DataApiBuilder.Service.Tests.UnitTests
             finally
             {
                 Environment.SetEnvironmentVariable("ASPNETCORE_URLS", originalUrls);
+                Environment.SetEnvironmentVariable("ASPNETCORE_HTTP_PORTS", originalHttpPorts);
                 Environment.SetEnvironmentVariable("DEFAULT_PORT", originalDefaultPort);
             }
         }
