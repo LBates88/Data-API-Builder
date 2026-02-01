@@ -43,4 +43,5 @@ dab-config*.json
 build-output.txt
 build-warnings.txt
 test-output.log
+cli-test-output.log
 test-results.txt
