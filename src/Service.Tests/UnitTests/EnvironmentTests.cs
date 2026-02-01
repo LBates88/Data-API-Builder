@@ -51,7 +51,7 @@ public class EnvironmentTests
     /// </summary>
     [DataTestMethod]
     [DataRow(null, true, DisplayName = "null input")]
-    [DataRow("", true, DisplayName = "empty string")]
+    [DataRow("", false, DisplayName = "empty string")]
     [DataRow(" ", false, DisplayName = "whitespace only")]
     [DataRow("http://localhost", true, DisplayName = "valid URL")]
     [DataRow("https://localhost", true, DisplayName = "valid secure URL")]
